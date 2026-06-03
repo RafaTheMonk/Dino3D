@@ -1,0 +1,14 @@
+{
+  "name": "jogo-dinos-3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jogo 3D de dinos no navegador (estilo Pokemon), reusando o core do BotWhatsapp.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "sim": "node packages/core/test/sim.js"
+  },
+  "license": "UNLICENSED"
+}

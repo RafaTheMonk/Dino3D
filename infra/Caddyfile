@@ -1,0 +1,21 @@
+# Reverse proxy do jogo. Caddy dá HTTPS automático (Let's Encrypt).
+# Troque o domínio pelo seu (ex.: jogo.srv1382292.hstgr.cloud ou um subdomínio próprio).
+#
+# Frontend = estático (saída do `vite build` em packages/client/dist).
+# /api = backend Node no container (compose expõe em 127.0.0.1:3001).
+
+jogo.SEU-DOMINIO.com {
+	encode gzip zstd
+
+	# API -> backend
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3001
+	}
+
+	# Frontend estático (SPA: cai no index.html)
+	handle {
+		root * /var/www/jogo-dinos-3d
+		try_files {path} /index.html
+		file_server
+	}
+}

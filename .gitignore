@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# assets pesados de 3D ficam fora do git (use storage/LFS depois)
+assets/**/*.glb
+assets/**/*.gltf
+assets/**/*.fbx
+assets/**/*.blend

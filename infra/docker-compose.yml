@@ -1,0 +1,47 @@
+# Infra do jogo na VPS (1 vCPU — manter enxuto).
+# O bot WhatsApp continua no PM2, fora daqui. Aqui só o backend + banco.
+# Frontend é estático: build do client e sirva pelo Caddy (não vai em container).
+#
+#   docker compose -f infra/docker-compose.yml up -d
+#
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dinos
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-troqueme}
+      POSTGRES_DB: dinos
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # sem ports: expostos ao host — só o server fala com o db pela rede interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dinos"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # limites pra não estrangular a CPU compartilhada com o bot
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  server:
+    build: ../packages/server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://dinos:${DB_PASSWORD:-troqueme}@db:5432/dinos
+      NODE_ENV: production
+      PORT: 3001
+    ports:
+      - "127.0.0.1:3001:3001" # só localhost; o Caddy faz o proxy público
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+volumes:
+  db-data:

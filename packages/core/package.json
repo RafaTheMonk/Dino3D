@@ -1,0 +1,14 @@
+{
+  "name": "@dinos/core",
+  "version": "0.1.0",
+  "description": "Regras puras dos dinos (battle engine + roster), portadas do BotWhatsapp. Roda no navegador e no Node.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "sim": "node test/sim.js"
+  },
+  "license": "UNLICENSED"
+}
