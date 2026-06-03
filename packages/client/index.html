@@ -3,73 +3,240 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Arena de Dinos — MVP</title>
+<title>Arena de Dinos 3D — MVP</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #0e1116; color: #e6e6e6; }
-  header { padding: 18px; text-align: center; background: #161b22; border-bottom: 1px solid #222; }
-  h1 { margin: 0; font-size: 20px; }
-  small { color: #8b949e; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px; }
-  .lados { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
-  select { width: 100%; padding: 10px; border-radius: 8px; background: #0d1117; color: #e6e6e6; border: 1px solid #30363d; }
+  html, body { margin: 0; height: 100%; overflow: hidden;
+    font-family: system-ui, sans-serif; background: #0b0f17; color: #e6e6e6; }
+  #c { position: fixed; inset: 0; display: block; }
+  .ui { position: fixed; left: 0; right: 0; z-index: 10; pointer-events: none; }
+  .top { top: 0; padding: 12px 16px; text-align: center;
+    background: linear-gradient(#0b0f17cc, #0b0f1700); }
+  .top h1 { margin: 0; font-size: 18px; }
+  .top small { color: #8b949e; }
+  .bottom { bottom: 0; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    background: linear-gradient(#0b0f1700, #0b0f17ee); }
+  .lados { display: flex; gap: 10px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: center; }
+  select { padding: 9px; border-radius: 8px; background: #0d1117; color: #e6e6e6; border: 1px solid #30363d; max-width: 44vw; }
   .vs { font-weight: 700; color: #8b949e; }
-  button { margin: 18px auto 0; display: block; padding: 12px 28px; font-size: 16px; font-weight: 700;
-           border: 0; border-radius: 10px; background: #238636; color: #fff; cursor: pointer; }
-  button:active { transform: translateY(1px); }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 14px; margin-top: 14px; }
-  .card h2 { margin: 0 0 6px; font-size: 17px; }
-  .poder { font-size: 26px; font-weight: 800; }
-  .nota { color: #8b949e; font-size: 13px; margin: 2px 0; }
-  .vencedor { text-align: center; font-size: 20px; font-weight: 800; margin-top: 16px; color: #58a6ff; }
-  .win { outline: 2px solid #58a6ff; }
-  footer { text-align: center; color: #8b949e; font-size: 12px; padding: 24px; }
+  button { pointer-events: auto; padding: 11px 30px; font-size: 16px; font-weight: 800;
+    border: 0; border-radius: 10px; background: #238636; color: #fff; cursor: pointer; }
+  button:disabled { background: #30363d; cursor: default; }
+  #res { min-height: 22px; font-weight: 700; text-align: center; }
+  .win { color: #58a6ff; }
+  .tag { position: fixed; transform: translate(-50%, -100%); z-index: 5; pointer-events: none;
+    background: #161b22dd; border: 1px solid #30363d; border-radius: 8px; padding: 4px 8px;
+    font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
+  .tag b { font-size: 15px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>🦖 Arena de Dinos — MVP</h1>
-  <small>motor de combate portado do BotWhatsapp · 3D vem depois</small>
-</header>
-<main>
+<canvas id="c"></canvas>
+<div class="ui top">
+  <h1>🦖 Arena de Dinos 3D</h1>
+  <small>Three.js · combate pelo core portado do BotWhatsapp · modelos provisórios (glTF depois)</small>
+</div>
+<div id="tagA" class="tag"></div>
+<div id="tagB" class="tag"></div>
+<div class="ui bottom">
+  <div id="res"></div>
   <div class="lados">
     <select id="a"></select>
     <span class="vs">VS</span>
     <select id="b"></select>
+    <button id="lutar">⚔️ Lutar</button>
   </div>
-  <button id="lutar">⚔️ Lutar</button>
-  <div id="resultado"></div>
-</main>
-<footer>endpoint: <code>/api/combate?a=&b=</code></footer>
+</div>
 
-<script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+
 const $ = (id) => document.getElementById(id);
+const COR_TIPO = { aquatico: 0x3aa0ff, terrestre: 0x6fbf73, aereo: 0xc9a0ff };
 
-async function carregar() {
-  const dinos = await (await fetch("/api/dinos")).json();
-  const opts = dinos.map(d => `<option value="${d.nome}">${d.emoji} ${d.nome} · ${d.tier} (${d.forca})</option>`).join("");
-  $("a").innerHTML = opts; $("b").innerHTML = opts;
-  $("a").selectedIndex = 11; // T-Rex
-  $("b").selectedIndex = 2;  // Megalodon
+// ── cena ────────────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0f17);
+scene.fog = new THREE.Fog(0x0b0f17, 14, 30);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+camera.position.set(0, 4.2, 11);
+camera.lookAt(0, 1.3, 0);
+
+scene.add(new THREE.HemisphereLight(0x99bbff, 0x223344, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(5, 10, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
+
+// chão
+const chao = new THREE.Mesh(
+  new THREE.CircleGeometry(16, 48),
+  new THREE.MeshStandardMaterial({ color: 0x161d2b, roughness: 1 })
+);
+chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true;
+scene.add(chao);
+const grade = new THREE.GridHelper(32, 32, 0x223049, 0x18202f);
+grade.position.y = 0.01; scene.add(grade);
+
+// ── dino procedural (placeholder até ter glTF) ───────────────────────────────
+function criarDino(cor) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6, metalness: 0.1 });
+  const matEsc = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 });
+  matEsc.color.multiplyScalar(0.7);
+
+  const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 1.4, 6, 12), mat);
+  corpo.rotation.z = Math.PI / 2; corpo.position.y = 1.6; corpo.castShadow = true;
+  g.add(corpo);
+
+  const pescoco = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.9, 4, 8), mat);
+  pescoco.position.set(1.05, 2.3, 0); pescoco.rotation.z = -0.6; pescoco.castShadow = true;
+  g.add(pescoco);
+
+  const cabeca = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.6, 0.55), mat);
+  cabeca.position.set(1.7, 2.75, 0); cabeca.castShadow = true;
+  g.add(cabeca);
+  const focinho = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.45), matEsc);
+  focinho.position.set(2.15, 2.65, 0); g.add(focinho);
+
+  for (const dz of [0.22, -0.22]) {
+    const olho = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x111111 }));
+    olho.position.set(1.95, 2.9, dz); g.add(olho);
+  }
+
+  const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 8), mat);
+  cauda.rotation.z = Math.PI / 2; cauda.position.set(-1.55, 1.5, 0); cauda.castShadow = true;
+  g.add(cauda);
+
+  for (const [px, pz] of [[0.5, 0.45], [0.5, -0.45], [-0.5, 0.45], [-0.5, -0.45]]) {
+    const perna = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.9, 4, 8), matEsc);
+    perna.position.set(px, 0.55, pz); perna.castShadow = true;
+    g.add(perna);
+  }
+  return g;
 }
 
-function cartao(lado, venceu) {
-  return `<div class="card ${venceu ? "win" : ""}">
-    <h2>${lado.emoji} ${lado.nome}</h2>
-    <div class="poder">${lado.poder}</div>
-    ${lado.notas.map(n => `<div class="nota">${n}</div>`).join("") || '<div class="nota">(sem modificadores)</div>'}
-  </div>`;
+const ladoA = { dir: 1 }, ladoB = { dir: -1 };
+function montarLado(lado, cor, x) {
+  if (lado.mesh) scene.remove(lado.mesh);
+  const m = criarDino(cor);
+  m.position.x = x;
+  m.rotation.y = lado.dir === 1 ? 0 : Math.PI; // viram um pro outro
+  m.scale.setScalar(0.9);
+  scene.add(m);
+  lado.mesh = m; lado.baseX = x; lado.cor = cor;
+}
+montarLado(ladoA, COR_TIPO.terrestre, -4.5);
+montarLado(ladoB, COR_TIPO.aquatico, 4.5);
+
+// ── animação ─────────────────────────────────────────────────────────────────
+let t = 0, fight = null;
+const clock = new THREE.Clock();
+
+function animLado(lado, dt) {
+  if (!lado.mesh) return;
+  const m = lado.mesh;
+  if (lado.caido) { // perdedor tombado
+    m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, lado.dir * 1.4, dt * 4);
+    m.position.y = THREE.MathUtils.lerp(m.position.y, -0.3, dt * 4);
+    return;
+  }
+  m.position.y = Math.sin(t * 2 + (lado.dir > 0 ? 0 : 1)) * 0.06; // respiração
+  if (lado.lunge != null) {
+    const alvo = lado.baseX + lado.dir * lado.lunge;
+    m.position.x = THREE.MathUtils.lerp(m.position.x, alvo, dt * 9);
+  } else {
+    m.position.x = THREE.MathUtils.lerp(m.position.x, lado.baseX, dt * 6);
+    m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, 0, dt * 6);
+  }
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+  if (fight) fight.tick(t);
+  animLado(ladoA, dt); animLado(ladoB, dt);
+  camera.position.x = Math.sin(t * 0.15) * 1.2;
+  camera.lookAt(0, 1.3, 0);
+  posicionarTags();
+  renderer.render(scene, camera);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize(); loop();
+
+// projeta a posição 3D do dino pra colocar a etiqueta de poder em cima dele
+function tagPos(mesh, el) {
+  if (!mesh) return;
+  const v = new THREE.Vector3(0, 3.4, 0).add(mesh.position);
+  v.project(camera);
+  el.style.left = (v.x * 0.5 + 0.5) * innerWidth + "px";
+  el.style.top = (-v.y * 0.5 + 0.5) * innerHeight + "px";
+}
+function posicionarTags() { tagPos(ladoA.mesh, $("tagA")); tagPos(ladoB.mesh, $("tagB")); }
+
+// ── dados + fluxo de combate ─────────────────────────────────────────────────
+let DINOS = [];
+async function carregar() {
+  DINOS = await (await fetch("/api/dinos")).json();
+  const opts = DINOS.map(d => `<option value="${d.nome}">${d.emoji} ${d.nome} · ${d.tier}</option>`).join("");
+  $("a").innerHTML = opts; $("b").innerHTML = opts;
+  $("a").selectedIndex = 11; $("b").selectedIndex = 2; // T-Rex vs Megalodon
+  trocarVisual();
+}
+function dinoPorNome(n) { return DINOS.find(d => d.nome === n); }
+function trocarVisual() {
+  const A = dinoPorNome($("a").value), B = dinoPorNome($("b").value);
+  if (A) montarLado(ladoA, COR_TIPO[A.tipo] ?? 0x888888, -4.5);
+  if (B) montarLado(ladoB, COR_TIPO[B.tipo] ?? 0x888888, 4.5);
+}
+$("a").onchange = trocarVisual; $("b").onchange = trocarVisual;
+
+function mostrarTag(el, dino, poder, venceu) {
+  el.innerHTML = `${dino.emoji} ${dino.nome}<br><b>${poder}</b> ${venceu ? "🏆" : ""}`;
+  el.style.opacity = 1;
 }
 
 $("lutar").onclick = async () => {
+  $("lutar").disabled = true; $("res").textContent = "";
+  $("tagA").style.opacity = 0; $("tagB").style.opacity = 0;
+  ladoA.caido = ladoB.caido = false;
+  trocarVisual();
+
   const a = $("a").value, b = $("b").value;
   const r = await (await fetch(`/api/combate?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`)).json();
-  if (r.erro) { $("resultado").innerHTML = `<div class="card">${r.erro}</div>`; return; }
-  $("resultado").innerHTML =
-    cartao(r.a, r.vencedor === r.a.nome) +
-    cartao(r.b, r.vencedor === r.b.nome) +
-    `<div class="vencedor">🏆 ${r.vencedor}</div>`;
+  if (r.erro) { $("res").textContent = r.erro; $("lutar").disabled = false; return; }
+
+  const venceuA = r.vencedor === r.a.nome;
+  const t0 = t;
+  fight = { tick(now) {
+    const e = now - t0;
+    if (e < 0.9) { ladoA.lunge = 2.0 * (e / 0.9); ladoB.lunge = 2.0 * (e / 0.9); } // avançam
+    else if (e < 1.1) { /* choque */ }
+    else {
+      ladoA.lunge = ladoB.lunge = null;
+      (venceuA ? ladoB : ladoA).caido = true; // perdedor tomba
+      if (e > 1.3) {
+        mostrarTag($("tagA"), r.a, r.a.poder, venceuA);
+        mostrarTag($("tagB"), r.b, r.b.poder, !venceuA);
+        $("res").innerHTML = `🏆 <span class="win">${r.vencedor}</span> venceu! (${r.a.poder} x ${r.b.poder})`;
+        $("lutar").disabled = false; fight = null;
+      }
+    }
+  }};
 };
 
 carregar();
