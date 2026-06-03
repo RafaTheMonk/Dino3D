@@ -3,242 +3,257 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Arena de Dinos 3D — MVP</title>
+<title>Arena de Dinos — Pixel</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden;
-    font-family: system-ui, sans-serif; background: #0b0f17; color: #e6e6e6; }
-  #c { position: fixed; inset: 0; display: block; }
-  .ui { position: fixed; left: 0; right: 0; z-index: 10; pointer-events: none; }
-  .top { top: 0; padding: 12px 16px; text-align: center;
-    background: linear-gradient(#0b0f17cc, #0b0f1700); }
-  .top h1 { margin: 0; font-size: 18px; }
+    font-family: "Courier New", monospace; background: #0b0f17; color: #e6e6e6; }
+  #c { position: fixed; inset: 0; display: block; image-rendering: pixelated; }
+  .ui { position: fixed; left: 0; right: 0; z-index: 10; pointer-events: none; text-align: center; }
+  .top { top: 0; padding: 10px; background: linear-gradient(#0b0f17cc, #0b0f1700); }
+  .top h1 { margin: 0; font-size: 18px; letter-spacing: 1px; }
   .top small { color: #8b949e; }
-  .bottom { bottom: 0; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  .bottom { bottom: 0; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 9px;
     background: linear-gradient(#0b0f1700, #0b0f17ee); }
-  .lados { display: flex; gap: 10px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: center; }
-  select { padding: 9px; border-radius: 8px; background: #0d1117; color: #e6e6e6; border: 1px solid #30363d; max-width: 44vw; }
+  .lados { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+  select { padding: 8px; border-radius: 6px; background: #0d1117; color: #e6e6e6; border: 1px solid #30363d; max-width: 44vw; font-family: inherit; }
   .vs { font-weight: 700; color: #8b949e; }
-  button { pointer-events: auto; padding: 11px 30px; font-size: 16px; font-weight: 800;
-    border: 0; border-radius: 10px; background: #238636; color: #fff; cursor: pointer; }
-  button:disabled { background: #30363d; cursor: default; }
-  #res { min-height: 22px; font-weight: 700; text-align: center; }
-  .win { color: #58a6ff; }
-  .tag { position: fixed; transform: translate(-50%, -100%); z-index: 5; pointer-events: none;
-    background: #161b22dd; border: 1px solid #30363d; border-radius: 8px; padding: 4px 8px;
-    font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
-  .tag b { font-size: 15px; }
+  button { pointer-events: auto; padding: 10px 28px; font-size: 16px; font-weight: 800;
+    border: 0; border-radius: 8px; background: #e5a000; color: #1a1200; cursor: pointer; font-family: inherit; }
+  button:disabled { background: #30363d; color: #777; cursor: default; }
+  #res { min-height: 20px; font-weight: 700; }
+  .win { color: #ffd34d; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="ui top">
-  <h1>🦖 Arena de Dinos 3D</h1>
-  <small>Three.js · combate pelo core portado do BotWhatsapp · modelos provisórios (glTF depois)</small>
+  <h1>🦖 ARENA DE DINOS</h1>
+  <small>pixel art · combate pelo core do BotWhatsapp</small>
 </div>
-<div id="tagA" class="tag"></div>
-<div id="tagB" class="tag"></div>
 <div class="ui bottom">
   <div id="res"></div>
   <div class="lados">
     <select id="a"></select>
     <span class="vs">VS</span>
     <select id="b"></select>
-    <button id="lutar">⚔️ Lutar</button>
+    <button id="lutar">⚔️ LUTAR</button>
   </div>
 </div>
 
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">
-import * as THREE from "three";
+<script>
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+ctx.imageSmoothingEnabled = false;
 
-const $ = (id) => document.getElementById(id);
-const COR_TIPO = { aquatico: 0x3aa0ff, terrestre: 0x6fbf73, aereo: 0xc9a0ff };
+// ── PIXEL ART (grid de chars). Legenda:
+//  . transparente · X contorno · B corpo · b barriga(claro) · e olho · p pupila
+//  w dente/garra · m boca. O sprite OLHA PARA A DIREITA; espelhamos pro lado B.
+const SPR_STAND = [
+  "............XXXXX...",
+  "...........XBBBBBX..",
+  "..........XBBBBBBBX.",
+  "..........XBBeeBBBX.",
+  "..........XBBepBBBX.",
+  "..........XBBBBBXXXX",
+  ".XX.......XBBBBBXwwm",
+  "XBBX.....XBBBBBBXmmm",
+  "XBBBXXXXXBBBBBBBX...",
+  "XBBBBBBBBBBBBBBX....",
+  ".XBBBBBBBBBBBBBX....",
+  "..XBBBBBBBBBBBBX....",
+  "..XBBBBbbbBBBBX.....",
+  "..XBBBbbbbbBBBX.....",
+  "..XBBX...XBBX.......",
+  "..XBX.....XBX.......",
+  "..XXX.....XXX.......",
+  "..ww.......ww......."
+];
+const SPR_ATK = [
+  "............XXXXX...",
+  "...........XBBBBBX..",
+  "..........XBBBBBBBX.",
+  "..........XBBeeBBBX.",
+  "..........XBBepBBXXX",
+  "..........XBBBBBXwww",
+  ".XX.......XBBBBBXmmm",
+  "XBBX.....XBBBBBBXmmm",
+  "XBBBXXXXXBBBBBBXwwww",
+  "XBBBBBBBBBBBBBBX....",
+  ".XBBBBBBBBBBBBBX....",
+  "..XBBBBBBBBBBBBX....",
+  "..XBBBBbbbBBBBX.....",
+  "..XBBBbbbbbBBBX.....",
+  "...XBBX..XBBX.......",
+  "....XBX...XBX.......",
+  "....XXX...XXX.......",
+  "....ww.....ww......."
+];
+const SW = Math.max(...SPR_STAND.map(r => r.length));
+const SH = SPR_STAND.length;
 
-// ── cena ────────────────────────────────────────────────────────────────────
-const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0f17);
-scene.fog = new THREE.Fog(0x0b0f17, 14, 30);
-
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-camera.position.set(0, 4.2, 11);
-camera.lookAt(0, 1.3, 0);
-
-scene.add(new THREE.HemisphereLight(0x99bbff, 0x223344, 0.8));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-sun.position.set(5, 10, 6); sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-scene.add(sun);
-
-// chão
-const chao = new THREE.Mesh(
-  new THREE.CircleGeometry(16, 48),
-  new THREE.MeshStandardMaterial({ color: 0x161d2b, roughness: 1 })
-);
-chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true;
-scene.add(chao);
-const grade = new THREE.GridHelper(32, 32, 0x223049, 0x18202f);
-grade.position.y = 0.01; scene.add(grade);
-
-// ── dino procedural (placeholder até ter glTF) ───────────────────────────────
-function criarDino(cor) {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6, metalness: 0.1 });
-  const matEsc = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 });
-  matEsc.color.multiplyScalar(0.7);
-
-  const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 1.4, 6, 12), mat);
-  corpo.rotation.z = Math.PI / 2; corpo.position.y = 1.6; corpo.castShadow = true;
-  g.add(corpo);
-
-  const pescoco = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.9, 4, 8), mat);
-  pescoco.position.set(1.05, 2.3, 0); pescoco.rotation.z = -0.6; pescoco.castShadow = true;
-  g.add(pescoco);
-
-  const cabeca = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.6, 0.55), mat);
-  cabeca.position.set(1.7, 2.75, 0); cabeca.castShadow = true;
-  g.add(cabeca);
-  const focinho = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.45), matEsc);
-  focinho.position.set(2.15, 2.65, 0); g.add(focinho);
-
-  for (const dz of [0.22, -0.22]) {
-    const olho = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8),
-      new THREE.MeshStandardMaterial({ color: 0x111111 }));
-    olho.position.set(1.95, 2.9, dz); g.add(olho);
+// cores por tipo + utilitários de sombra
+const BASE_TIPO = { aquatico: "#3aa0ff", terrestre: "#6fbf73", aereo: "#c08cff" };
+function hex2rgb(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
+function rgb2hex(r){ return "#"+r.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,"0")).join(""); }
+function shade(h,f){ return rgb2hex(hex2rgb(h).map(v=> f>0 ? v+(255-v)*f : v*(1+f))); }
+function paleta(tipo){
+  const base = BASE_TIPO[tipo] || "#9aa0a6";
+  return { B: base, b: shade(base,0.45), X: shade(base,-0.55),
+    e:"#ffffff", p:"#101010", w:"#f4ecc8", m:"#7a1f1f" };
+}
+function desenhaSprite(frame, x, y, px, faceRight, pal, alpha){
+  ctx.save(); ctx.globalAlpha = alpha ?? 1;
+  for (let r=0; r<frame.length; r++){
+    const row = frame[r];
+    for (let c=0; c<row.length; c++){
+      const ch = row[c]; if (ch===".") continue;
+      const cor = pal[ch]; if(!cor) continue;
+      const cx = faceRight ? c : (SW-1-c);
+      ctx.fillStyle = cor;
+      ctx.fillRect(x + cx*px, y + r*px, px, px);
+    }
   }
-
-  const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 8), mat);
-  cauda.rotation.z = Math.PI / 2; cauda.position.set(-1.55, 1.5, 0); cauda.castShadow = true;
-  g.add(cauda);
-
-  for (const [px, pz] of [[0.5, 0.45], [0.5, -0.45], [-0.5, 0.45], [-0.5, -0.45]]) {
-    const perna = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.9, 4, 8), matEsc);
-    perna.position.set(px, 0.55, pz); perna.castShadow = true;
-    g.add(perna);
-  }
-  return g;
+  ctx.restore();
 }
 
-const ladoA = { dir: 1 }, ladoB = { dir: -1 };
-function montarLado(lado, cor, x) {
-  if (lado.mesh) scene.remove(lado.mesh);
-  const m = criarDino(cor);
-  m.position.x = x;
-  m.rotation.y = lado.dir === 1 ? 0 : Math.PI; // viram um pro outro
-  m.scale.setScalar(0.9);
-  scene.add(m);
-  lado.mesh = m; lado.baseX = x; lado.cor = cor;
+// ── lados ─────────────────────────────────────────────────────────────────────
+const A = { dir:1, hp:1 }, B = { dir:-1, hp:1 };
+let GROUND=0, PX=6;
+
+function layout(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  PX = Math.max(4, Math.round(Math.min(innerWidth/90, innerHeight/70)));
+  GROUND = innerHeight*0.72;
+  A.homeX = innerWidth*0.18; B.homeX = innerWidth*0.82 - SW*PX;
+  A.x = A.homeX; B.x = B.homeX;
 }
-montarLado(ladoA, COR_TIPO.terrestre, -4.5);
-montarLado(ladoB, COR_TIPO.aquatico, 4.5);
+addEventListener("resize", layout); layout();
 
-// ── animação ─────────────────────────────────────────────────────────────────
-let t = 0, fight = null;
-const clock = new THREE.Clock();
+// ── cenário Mario-like ─────────────────────────────────────────────────────────
+function fundo(t){
+  const g = ctx.createLinearGradient(0,0,0,GROUND);
+  g.addColorStop(0,"#1b2b4d"); g.addColorStop(1,"#3a5a8c");
+  ctx.fillStyle=g; ctx.fillRect(0,0,cv.width,GROUND);
+  // nuvens
+  ctx.fillStyle="#cdd9ee";
+  for(let i=0;i<4;i++){
+    const cx=((t*12 + i*340)% (cv.width+200))-100, cy=70+i*34;
+    nuvem(cx,cy, 26);
+  }
+  // colinas
+  ctx.fillStyle="#2f6b3a";
+  for(let i=0;i<5;i++){ const hx=i*cv.width/4; arco(hx, GROUND, 160, 90); }
+  // chão
+  ctx.fillStyle="#5a3a1e"; ctx.fillRect(0,GROUND,cv.width,cv.height-GROUND);
+  ctx.fillStyle="#3f7a2e"; ctx.fillRect(0,GROUND,cv.width,12);
+  ctx.fillStyle="#00000022";
+  for(let x=0;x<cv.width;x+=24) ctx.fillRect(x,GROUND+12,12,cv.height-GROUND);
+}
+function nuvem(x,y,s){ ctx.beginPath(); ctx.arc(x,y,s,0,7); ctx.arc(x+s,y+6,s*0.8,0,7); ctx.arc(x-s,y+6,s*0.8,0,7); ctx.fill(); }
+function arco(x,y,w,h){ ctx.beginPath(); ctx.ellipse(x,y,w,h,0,Math.PI,0); ctx.fill(); }
 
-function animLado(lado, dt) {
-  if (!lado.mesh) return;
-  const m = lado.mesh;
-  if (lado.caido) { // perdedor tombado
-    m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, lado.dir * 1.4, dt * 4);
-    m.position.y = THREE.MathUtils.lerp(m.position.y, -0.3, dt * 4);
+function barraVida(lado, x){
+  const w=Math.max(140, SW*PX), h=14, y=GROUND-SH*PX-30;
+  ctx.fillStyle="#000a"; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle= lado.hp>0.4? "#41d36a" : "#e05c5c";
+  ctx.fillRect(x+2,y+2,(w-4)*Math.max(0,lado.hp),h-4);
+  ctx.strokeStyle="#000"; ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle="#fff"; ctx.font="bold 13px monospace"; ctx.textAlign="left";
+  ctx.fillText(lado.nome||"", x, y-6);
+}
+
+// ── loop ────────────────────────────────────────────────────────────────────
+let t=0, last=performance.now(), fight=null;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min((now-last)/1000,0.05); last=now; t+=dt;
+  if (fight) fight.tick(dt);
+
+  fundo(t);
+  // sombra dos dinos
+  ctx.fillStyle="#0006";
+  ctx.beginPath(); ctx.ellipse(A.x+SW*PX/2, GROUND+4, SW*PX*0.4,8,0,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(B.x+SW*PX/2, GROUND+4, SW*PX*0.4,8,0,0,7); ctx.fill();
+
+  desenha(A, true); desenha(B, false);
+  barraVida(A, innerWidth*0.06);
+  barraVida(B, innerWidth*0.94 - Math.max(140,SW*PX));
+}
+function desenha(lado, faceRight){
+  const bob = lado.ko? 0 : Math.sin(t*8 + (faceRight?0:1))*2*(lado.moving?1.6:1);
+  const y = GROUND - SH*PX + bob;
+  const pal = lado.pal || paleta("terrestre");
+  if (lado.ko){
+    ctx.save();
+    ctx.translate(lado.x+SW*PX/2, GROUND);
+    ctx.rotate(lado.dir*1.3); ctx.translate(-(lado.x+SW*PX/2), -GROUND);
+    desenhaSprite(SPR_STAND, lado.x, y+SH*PX*0.4, PX, faceRight, pal, Math.max(0.2,lado.fade??1));
+    ctx.restore();
     return;
   }
-  m.position.y = Math.sin(t * 2 + (lado.dir > 0 ? 0 : 1)) * 0.06; // respiração
-  if (lado.lunge != null) {
-    const alvo = lado.baseX + lado.dir * lado.lunge;
-    m.position.x = THREE.MathUtils.lerp(m.position.x, alvo, dt * 9);
-  } else {
-    m.position.x = THREE.MathUtils.lerp(m.position.x, lado.baseX, dt * 6);
-    m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, 0, dt * 6);
-  }
+  const frame = lado.atk>0 ? SPR_ATK : SPR_STAND;
+  desenhaSprite(frame, lado.x, y, PX, faceRight, pal, 1);
+  if (lado.atk>0) lado.atk-=1;
+  if (lado.hurt>0){ ctx.fillStyle="#ff000055"; ctx.fillRect(lado.x,y,SW*PX,SH*PX); lado.hurt--; }
 }
+requestAnimationFrame(loop);
 
-function loop() {
-  requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05); t += dt;
-  if (fight) fight.tick(t);
-  animLado(ladoA, dt); animLado(ladoB, dt);
-  camera.position.x = Math.sin(t * 0.15) * 1.2;
-  camera.lookAt(0, 1.3, 0);
-  posicionarTags();
-  renderer.render(scene, camera);
-}
-
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-}
-addEventListener("resize", resize); resize(); loop();
-
-// projeta a posição 3D do dino pra colocar a etiqueta de poder em cima dele
-function tagPos(mesh, el) {
-  if (!mesh) return;
-  const v = new THREE.Vector3(0, 3.4, 0).add(mesh.position);
-  v.project(camera);
-  el.style.left = (v.x * 0.5 + 0.5) * innerWidth + "px";
-  el.style.top = (-v.y * 0.5 + 0.5) * innerHeight + "px";
-}
-function posicionarTags() { tagPos(ladoA.mesh, $("tagA")); tagPos(ladoB.mesh, $("tagB")); }
-
-// ── dados + fluxo de combate ─────────────────────────────────────────────────
-let DINOS = [];
-async function carregar() {
+// ── dados + combate ───────────────────────────────────────────────────────────
+let DINOS=[];
+async function carregar(){
   DINOS = await (await fetch("/api/dinos")).json();
-  const opts = DINOS.map(d => `<option value="${d.nome}">${d.emoji} ${d.nome} · ${d.tier}</option>`).join("");
-  $("a").innerHTML = opts; $("b").innerHTML = opts;
-  $("a").selectedIndex = 11; $("b").selectedIndex = 2; // T-Rex vs Megalodon
-  trocarVisual();
+  const opts = DINOS.map(d=>`<option value="${d.nome}">${d.emoji} ${d.nome} · ${d.tier}</option>`).join("");
+  a.innerHTML=opts; b.innerHTML=opts; a.selectedIndex=11; b.selectedIndex=2;
+  aplicar();
 }
-function dinoPorNome(n) { return DINOS.find(d => d.nome === n); }
-function trocarVisual() {
-  const A = dinoPorNome($("a").value), B = dinoPorNome($("b").value);
-  if (A) montarLado(ladoA, COR_TIPO[A.tipo] ?? 0x888888, -4.5);
-  if (B) montarLado(ladoB, COR_TIPO[B.tipo] ?? 0x888888, 4.5);
+const a=document.getElementById("a"), b=document.getElementById("b");
+const byNome=n=>DINOS.find(d=>d.nome===n);
+function aplicar(){
+  const da=byNome(a.value), db=byNome(b.value);
+  A.nome=da?`${da.emoji} ${da.nome}`:""; A.pal=paleta(da?.tipo); A.hp=1; A.ko=false; A.fade=1; A.x=A.homeX;
+  B.nome=db?`${db.emoji} ${db.nome}`:""; B.pal=paleta(db?.tipo); B.hp=1; B.ko=false; B.fade=1; B.x=B.homeX;
 }
-$("a").onchange = trocarVisual; $("b").onchange = trocarVisual;
+a.onchange=aplicar; b.onchange=aplicar;
 
-function mostrarTag(el, dino, poder, venceu) {
-  el.innerHTML = `${dino.emoji} ${dino.nome}<br><b>${poder}</b> ${venceu ? "🏆" : ""}`;
-  el.style.opacity = 1;
-}
+document.getElementById("lutar").onclick = async ()=>{
+  const btn=document.getElementById("lutar"); btn.disabled=true;
+  document.getElementById("res").textContent="";
+  aplicar();
+  const r = await (await fetch(`/api/combate?a=${encodeURIComponent(a.value)}&b=${encodeURIComponent(b.value)}`)).json();
+  if (r.erro){ document.getElementById("res").textContent=r.erro; btn.disabled=false; return; }
 
-$("lutar").onclick = async () => {
-  $("lutar").disabled = true; $("res").textContent = "";
-  $("tagA").style.opacity = 0; $("tagB").style.opacity = 0;
-  ladoA.caido = ladoB.caido = false;
-  trocarVisual();
-
-  const a = $("a").value, b = $("b").value;
-  const r = await (await fetch(`/api/combate?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`)).json();
-  if (r.erro) { $("res").textContent = r.erro; $("lutar").disabled = false; return; }
-
-  const venceuA = r.vencedor === r.a.nome;
-  const t0 = t;
-  fight = { tick(now) {
-    const e = now - t0;
-    if (e < 0.9) { ladoA.lunge = 2.0 * (e / 0.9); ladoB.lunge = 2.0 * (e / 0.9); } // avançam
-    else if (e < 1.1) { /* choque */ }
-    else {
-      ladoA.lunge = ladoB.lunge = null;
-      (venceuA ? ladoB : ladoA).caido = true; // perdedor tomba
-      if (e > 1.3) {
-        mostrarTag($("tagA"), r.a, r.a.poder, venceuA);
-        mostrarTag($("tagB"), r.b, r.b.poder, !venceuA);
-        $("res").innerHTML = `🏆 <span class="win">${r.vencedor}</span> venceu! (${r.a.poder} x ${r.b.poder})`;
-        $("lutar").disabled = false; fight = null;
+  const venceuA = r.vencedor===r.a.nome;
+  const perd = venceuA? B : A, venc = venceuA? A : B;
+  // vida final do vencedor proporcional à folga de poder
+  const folga = Math.max(0.15, Math.min(0.9, (Math.abs(r.a.poder-r.b.poder))/Math.max(r.a.poder,r.b.poder)));
+  let fase="andar", e=0, golpes=0;
+  fight = { tick(dt){
+    e+=dt;
+    if (fase==="andar"){
+      A.moving=B.moving=true;
+      A.x = A.homeX + (innerWidth*0.40 - A.homeX)*Math.min(1,e/1.0);
+      B.x = B.homeX + (innerWidth*0.60 - SW*PX - B.homeX)*Math.min(1,e/1.0);
+      if (e>=1.0){ fase="luta"; e=0; A.moving=B.moving=false; }
+    } else if (fase==="luta"){
+      if (e>0.45){ // troca de golpes
+        e=0; golpes++;
+        A.atk=4; B.atk=4; A.hurt=3; B.hurt=3;
+        venc.hp = Math.max(folga, venc.hp-0.10);
+        perd.hp = Math.max(0, perd.hp-0.28);
+        if (perd.hp<=0){ fase="fim"; e=0; }
+      }
+    } else if (fase==="fim"){
+      perd.ko=true; perd.fade=Math.max(0.25, 1-e*0.6); venc.moving=false;
+      if (e>1.0){
+        document.getElementById("res").innerHTML =
+          `🏆 <span class="win">${r.vencedor}</span> venceu!  (${r.a.poder} x ${r.b.poder})`;
+        btn.disabled=false; fight=null;
       }
     }
   }};
 };
-
 carregar();
 </script>
 </body>
