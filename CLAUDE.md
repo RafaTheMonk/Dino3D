@@ -107,10 +107,15 @@ node packages/core/test/sim.js          # so testar o motor no terminal
   (obrigatorio), `run`, `dead`, `attack`, `hurt`. `tint:true` reaproveita 1 pack recolorindo
   pelo tipo (`HUE_TIPO`: terrestre verde base, aquatico ~120°, aereo ~205°) - só pra base
   neutra/verde. `faceRight:false` se o sprite original olha pra esquerda.
-- Hoje só o pack **pzuh** (tint=true) atende todos os dinos. As fontes free de VARIEDADE
-  no OpenGameArt eram fracas (Ragnar = pixel minusculo + sheet com legendas; 2D Dinosaur
-  Set = partes pra rig), entao a variedade DETALHADA virá de packs CraftPix/itch (com Attack)
-  que o dono baixa manualmente e larga em `assets/` (decisão "os dois").
+- **Packs ligados hoje:** `pzuh` (T-Rex cartoon, tint=true) = `default` -> terrestre verde,
+  aquatico tintado de azul (placeholder); `dragon` (criatura voadora cartoon CC0 da bevouliin,
+  tint=false, 4 frames `Fly` usados como idle E run, sem dead/attack) mapeado em
+  `byTipo.aereo` -> o aereo agora tem CORPO PROPRIO voador, nao mais o T-Rex roxo.
+- **Fontes free de VARIEDADE descartadas** (estilo/licenca ruins): Ragnar (pixel minusculo +
+  sheet com legendas grudadas), 2D Dinosaur Set (partes pra rig), "cute fish" OGA-BY (grid
+  16x24 de fish 64px pixel art, destoa do cartoon detalhado + precisa credito). A variedade
+  DETALHADA virá de packs CraftPix/itch (com Attack) que o dono baixa manualmente e larga em
+  `assets/<dir>/` (decisão "os dois"). Falta ainda um corpo proprio pro AQUATICO (cartoon).
 - O sprite base **olha pra direita**; o lado B é espelhado (`scale(-1,1)`).
 - **Animação de luta:** clicar LUTAR -> os dois CORREM (anim Run) até o meio, trocam golpes
   (usa anim `attack` do pack se existir, senão **flash** vermelho - o pzUH NAO tem attack),

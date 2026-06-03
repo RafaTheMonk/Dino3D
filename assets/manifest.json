@@ -10,11 +10,20 @@
         "run":  { "name": "Run",  "n": 8 },
         "dead": { "name": "Dead", "n": 8 }
       }
+    },
+    "dragon": {
+      "dir": "dragon",
+      "faceRight": true,
+      "tint": false,
+      "anims": {
+        "idle": { "name": "Fly", "n": 4 },
+        "run":  { "name": "Fly", "n": 4 }
+      }
     }
   },
   "map": {
     "default": "pzuh",
-    "byTipo": {},
+    "byTipo": { "aereo": "dragon" },
     "byNome": {}
   }
 }
