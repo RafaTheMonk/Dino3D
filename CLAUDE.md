@@ -147,10 +147,28 @@ Dois passos, ambos `.cjs` (projeto é ESM, `type:module`) e usam **sharp** (devD
    rotacao+aspect: idle = sway+respira, run = lean+hop-squash, attack = windup->lunge->contato.
    Squash preserva volume (`sx=1/sqrt(sy)`).
 
-Pack `barney` foi feito assim (barney.jpg -> recorte dark -> frames). Pra animar outro dino:
-rodar os 2 passos pra `assets/<dir>/`, registrar o pack no `manifest.json` e mapear. Limitacao:
-é o cutout inteiro se mexendo (sem juntas/membros) - pra membro proprio (perna/mandibula) seria
-preciso fatiar em partes e riggar, mais trabalho.
+Pra animar outro dino por esse caminho simples: rodar os 2 passos pra `assets/<dir>/`,
+registrar o pack no `manifest.json` e mapear. Limitacao: é o cutout inteiro se mexendo (sem
+juntas) - pra membro proprio usar o RIG abaixo.
+
+### Rig hierarquico (membros articulados) - barney
+O pack `barney` NAO usa o cutout inteiro: tem um **rig esqueletal baked** (membros mexem de
+verdade). Pipeline em 2 scripts:
+- `tools/barney-parts.sh` - fatia `barney.jpg` em partes (keyout dark + mascaras poligonais):
+  `part_head`, `part_torso`, `part_legL`, `part_legR` em `assets/barney/_parts/` (inputs do rig,
+  versionados). Refazer: `bash tools/barney-parts.sh`.
+- `tools/rig-barney.cjs` - compoe as partes em frames `Idle`/`Run`/`Attack` via ImageMagick
+  `-distort SRT` (rotacao em pivo arbitrario). **Hierarquia:** spine (pivo na pelvis) é pai;
+  cabeca e pernas sao filhas - cada parte recebe a rotacao da sua junta (pescoco/quadril) E
+  DEPOIS a do spine (aninhamento pai->filho). Aplica princiios de animacao: squash&stretch
+  volume-preserving (`sx=1/sqrt(sy)`), antecipacao (windup no Attack), overlap/follow-through
+  (cabeca atrasada no tempo = lag), ease in/out (`smoothstep` entre keyframes), arcos (rotacao
+  ja arqueia). Run = pernas alternam ~15° no quadril (run cycle real). Refazer: `node
+  tools/rig-barney.cjs`. Mexer nas poses: editar `ANIMS` no script.
+- Cadeia completa do zero: `bash tools/barney-parts.sh && node tools/rig-barney.cjs`.
+- Limite atual: front-facing + so 4 partes (braço acena funde com sombra, ficou no torso).
+  Costura do quadril coberta pelo torso (angulos pequenos). Pra mais fluidez: mais partes
+  (mandibula/braço), mesh/FFD warp em vez de parte rigida, ou rig em runtime no client.
 
 ## Sprites prontos na net (alternativa ao desenho na mão) - A DECIDIR
 Desenhar 54 dinos na mão é inviável. Há packs gratuitos bons; checar **licença** antes de usar

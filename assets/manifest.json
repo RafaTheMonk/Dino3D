@@ -25,9 +25,9 @@
       "faceRight": true,
       "tint": false,
       "anims": {
-        "idle":   { "name": "Idle",   "n": 6 },
-        "run":    { "name": "Run",    "n": 6 },
-        "attack": { "name": "Attack", "n": 4 }
+        "idle":   { "name": "Idle",   "n": 8 },
+        "run":    { "name": "Run",    "n": 8 },
+        "attack": { "name": "Attack", "n": 6 }
       }
     }
   },
