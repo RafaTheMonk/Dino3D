@@ -12,11 +12,19 @@
 | slot | pack | corpo | obs |
 |---|---|---|---|
 | terrestre | `pzuh` (default, tint) | T-Rex cartoon verde | CC0, tem idle/run/dead |
-| aéreo | `dragon` (byTipo.aereo) | criatura voadora cartoon | **NOVO nesta sessão**, CC0 bevouliin, só 4 frames `Fly` (idle+run), sem dead/attack |
+| aéreo | `dragon` (byTipo.aereo) | criatura voadora cartoon | CC0 bevouliin, 4 frames `Fly` (idle+run), sem dead/attack |
+| **T-Rex** | `barney` (byNome) | Barney roxo animado | **NOVO** - feito da `barney.jpg` do bot via pipeline próprio; tem `attack` real |
 | aquático | `pzuh` tintado de azul | T-Rex azul | **PLACEHOLDER** - falta corpo próprio |
 
+### Pipeline próprio de sprites (NOVO, `tools/`)
+Anima UMA imagem real do bot sem redesenhar. 2 passos (`.cjs`, sharp):
+1. `node tools/keyout.cjs <in> <out> dark|ocean [larg]` - recorta fundo (flood-fill das bordas).
+2. `node tools/gera-sprites.cjs <cutout> assets/<dir> [faceRight]` - frames Idle/Run/Attack por rotação+squash.
+Detalhe e limites na seção "Pipeline de sprites proprios" do CLAUDE.md.
+**Falhou:** megalodon (cinza-azulado = cor da água, chroma key não separa; precisa matting manual/rembg).
+
 ### Último commit
-`c4daa8b feat(client): pack do dragao (aereo CC0) ligado por tipo + peixe descartado`
+`1ef9365 feat: pipeline pra animar imagem real do bot + pack barney (T-Rex)`
 
 ## O que falta / próximos passos
 
