@@ -151,6 +151,22 @@ Pra animar outro dino por esse caminho simples: rodar os 2 passos pra `assets/<d
 registrar o pack no `manifest.json` e mapear. Limitacao: é o cutout inteiro se mexendo (sem
 juntas) - pra membro proprio usar o RIG abaixo.
 
+### Sprite DESENHADA do zero (pixel art) - `tools/draw-barney.cjs`
+Pack `barneypx`: Barney NAO veio de foto - é **pixel art desenhada por codigo**, seguindo
+manuais (Pedro Medeiros/saint11, Slynyrd): canvas pequeno (60x52), **paleta limitada** (~9
+cores, 2-3 tons/matiz), **1 fonte de luz** topo-esquerda, **contorno 1px** sem orfao.
+- `frame(pose)` monta o T-rex lateral por primitivas (`disc`/`capsule`/`tri`): cauda, corpo,
+  pernas, cabeca, focinho, barriga verde, boca+dentes, olho, unhas. `shade()` aplica luz/sombra
+  medindo a distancia ate a borda na direcao da luz (rim claro cima/esq, escuro baixo/dir).
+  `outline()` poe o contorno por ultimo. `render()` rasteriza o grid de indices e amplia 8x
+  **nearest** (sem borrar).
+- **Animacao = cada frame redesenhado** (pernas/boca/cauda mudam a SILHUETA), o que sobrevive à
+  normalizacao do client - diferente do transform de foto. `Idle` (cauda sway+bob), `Run`
+  (pernas alternam no quadril = cycle), `Attack` (boca escancara + thrust). Poses no `ANIMS`.
+- Mapeado em `byNome["Allosaurus"]` (pra comparar com o `byNome["T-Rex"]` = barney foto-rig).
+- Pack tem `"pixel": true` -> o client desliga `imageSmoothingEnabled` (nearest, crisp).
+  Refazer: `node tools/draw-barney.cjs`.
+
 ### Rig hierarquico (membros articulados) - barney
 O pack `barney` NAO usa o cutout inteiro: tem um **rig esqueletal baked** (membros mexem de
 verdade). Pipeline em 2 scripts:

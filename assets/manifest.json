@@ -6,9 +6,18 @@
       "faceRight": true,
       "tint": true,
       "anims": {
-        "idle": { "name": "Idle", "n": 10 },
-        "run":  { "name": "Run",  "n": 8 },
-        "dead": { "name": "Dead", "n": 8 }
+        "idle": {
+          "name": "Idle",
+          "n": 10
+        },
+        "run": {
+          "name": "Run",
+          "n": 8
+        },
+        "dead": {
+          "name": "Dead",
+          "n": 8
+        }
       }
     },
     "dragon": {
@@ -16,8 +25,14 @@
       "faceRight": true,
       "tint": false,
       "anims": {
-        "idle": { "name": "Fly", "n": 4 },
-        "run":  { "name": "Fly", "n": 4 }
+        "idle": {
+          "name": "Fly",
+          "n": 4
+        },
+        "run": {
+          "name": "Fly",
+          "n": 4
+        }
       }
     },
     "barney": {
@@ -25,15 +40,49 @@
       "faceRight": true,
       "tint": false,
       "anims": {
-        "idle":   { "name": "Idle",   "n": 8 },
-        "run":    { "name": "Run",    "n": 8 },
-        "attack": { "name": "Attack", "n": 6 }
+        "idle": {
+          "name": "Idle",
+          "n": 8
+        },
+        "run": {
+          "name": "Run",
+          "n": 8
+        },
+        "attack": {
+          "name": "Attack",
+          "n": 6
+        }
       }
+    },
+    "barneypx": {
+      "dir": "barney-px",
+      "faceRight": true,
+      "tint": false,
+      "anims": {
+        "idle": {
+          "name": "Idle",
+          "n": 4
+        },
+        "run": {
+          "name": "Run",
+          "n": 6
+        },
+        "attack": {
+          "name": "Attack",
+          "n": 5
+        }
+      },
+      "pixel": true
     }
   },
   "map": {
     "default": "pzuh",
-    "byTipo": { "aereo": "dragon" },
-    "byNome": { "T-Rex": "barney" }
+    "byTipo": {
+      "aereo": "dragon"
+    },
+    "byNome": {
+      "T-Rex": "barney",
+      "Allosaurus": "barneypx"
+    }
   }
 }

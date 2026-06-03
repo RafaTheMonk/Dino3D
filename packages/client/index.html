@@ -74,7 +74,7 @@ async function carregarAnim(dir, name, n){
 async function carregarPack(p){
   const anims={};
   for (const [k,a] of Object.entries(p.anims||{})){ const fr=await carregarAnim(p.dir,a.name,a.n); if(fr.length) anims[k]=fr; }
-  return { dir:p.dir, faceRight:p.faceRight!==false, tint:!!p.tint, anims };
+  return { dir:p.dir, faceRight:p.faceRight!==false, tint:!!p.tint, pixel:!!p.pixel, anims };
 }
 
 let MANIFEST=null, PACKS={};
@@ -119,6 +119,7 @@ function desenhaFrame(fr, lado, alpha){
   const pack=lado.pack, esc=ALTURA/fr.sh, w=fr.sw*esc, h=ALTURA, x=lado.x-w/2, y=GROUND-h;
   const flip=(lado.dir>0)!==pack.faceRight; // vira pro centro
   ctx.save(); ctx.globalAlpha=alpha??1;
+  ctx.imageSmoothingEnabled = !pack.pixel;   // pixel art = nearest, sem borrar
   ctx.filter = pack.tint ? (HUE_TIPO[lado.tipo]||"none") : "none";
   if(lado.ko){ ctx.translate(lado.x,GROUND); ctx.rotate(lado.dir*1.4); ctx.translate(-lado.x,-GROUND); }
   if(flip){ ctx.translate(lado.x,0); ctx.scale(-1,1); ctx.translate(-lado.x,0); }
