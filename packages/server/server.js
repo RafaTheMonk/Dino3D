@@ -10,6 +10,10 @@ import { dinossauros, getDino, tierDe, combate } from "../core/src/index.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
 const CLIENT = join(__dirname, "..", "client");
+const ASSETS = join(__dirname, "..", "..", "assets");
+
+const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".gif": "image/gif", ".webp": "image/webp", ".json": "application/json" };
 
 function json(res, code, data) {
   res.writeHead(code, { "content-type": "application/json; charset=utf-8" });
@@ -38,6 +42,20 @@ const server = createServer(async (req, res) => {
       b: { nome: B.nome, emoji: B.emoji, poder: r.poderB, notas: r.lb.notas },
       vencedor: r.vencedor === "A" ? A.nome : B.nome,
     });
+  }
+
+  // Estático: assets (sprites). Protege contra path traversal.
+  if (url.pathname.startsWith("/assets/")) {
+    const rel = decodeURIComponent(url.pathname.slice("/assets/".length));
+    const file = join(ASSETS, rel);
+    if (!file.startsWith(ASSETS)) { res.writeHead(403); return res.end("forbidden"); }
+    try {
+      const buf = await readFile(file);
+      const ext = file.slice(file.lastIndexOf(".")).toLowerCase();
+      res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream",
+        "cache-control": "public, max-age=86400" });
+      return res.end(buf);
+    } catch { res.writeHead(404); return res.end("asset nao encontrado"); }
   }
 
   // Estático: index.html do cliente

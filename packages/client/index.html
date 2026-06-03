@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Arena de Dinos — Pixel</title>
+<title>Arena de Dinos</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden;
     font-family: "Courier New", monospace; background: #0b0f17; color: #e6e6e6; }
-  #c { position: fixed; inset: 0; display: block; image-rendering: pixelated; }
+  #c { position: fixed; inset: 0; display: block; }
   .ui { position: fixed; left: 0; right: 0; z-index: 10; pointer-events: none; text-align: center; }
   .top { top: 0; padding: 10px; background: linear-gradient(#0b0f17cc, #0b0f1700); }
   .top h1 { margin: 0; font-size: 18px; letter-spacing: 1px; }
@@ -30,182 +30,76 @@
 <canvas id="c"></canvas>
 <div class="ui top">
   <h1>🦖 ARENA DE DINOS</h1>
-  <small>pixel art · combate pelo core do BotWhatsapp</small>
+  <small>sprites CC0 (pzUH) · combate pelo core do BotWhatsapp</small>
 </div>
 <div class="ui bottom">
-  <div id="res"></div>
+  <div id="res">carregando sprites…</div>
   <div class="lados">
     <select id="a"></select>
     <span class="vs">VS</span>
     <select id="b"></select>
-    <button id="lutar">⚔️ LUTAR</button>
+    <button id="lutar" disabled>⚔️ LUTAR</button>
   </div>
 </div>
 
 <script>
 const cv = document.getElementById("c");
 const ctx = cv.getContext("2d");
-ctx.imageSmoothingEnabled = false;
 
-// Legenda dos sprites:
-//  . transparente · X contorno · B corpo · b barriga(claro) · d sombra(escuro)
-//  e olho · p pupila · w dente/garra · m boca. Sprite OLHA PRA DIREITA (espelhamos).
-function mk(rows){ const w = Math.max(...rows.map(r=>r.length)); return { rows, w, h: rows.length }; }
-
-// ── T-REX dedicado (desenhado pixel a pixel) ─────────────────────────────────
-const TREX_STAND = mk([
-  "................XXXXXXX.....",
-  "...............XXBBBBBXX....",
-  "..............XXBBBBBBBXX...",
-  "..............XBBBeeBBBBX...",
-  "..............XBBBppBBBBXXXX",
-  "..............XBBBBBBBBBBwww",
-  "..............XBBBBBBBBXmmmm",
-  "......XX......XBBBBBBBBXwwww",
-  ".....XBBX.....XBBBBBBBXmmmm.",
-  ".....XBBBXXXXXBBBBBBBBX.....",
-  ".....XBBBBBBBBBBBBBBBBX.....",
-  "..XXXXBBBBBBBBBBBBBBBBX.....",
-  ".XXBBBBBBBBBBBBBBBBBBBdX....",
-  "XXBBBBBBBBBBBBBBBBBBBBddX...",
-  ".XXBBBBBBBBBBBBbbbBBBddX....",
-  "...XXXBBBBBBBbbbbbbbBBX.....",
-  ".....XBBBBX.XBBbbbbbBBX.....",
-  ".....XBBBX..XBBBBBBBBX......",
-  ".....XBBX...XBBBBX..........",
-  ".....XBBX...XBBBX...........",
-  ".....XBBX...XBBX............",
-  ".....XXBX...XXBX............",
-  "....XwwwwX.XwwwwX...........",
-  "....wwww...wwww............."
-]);
-const TREX_ATK = mk([
-  "................XXXXXXX.....",
-  "...............XXBBBBBXX....",
-  "..............XXBBBBBBBXX...",
-  "..............XBBBeeBBBBX...",
-  "..............XBBBppBBBBXXX.",
-  "..............XBBBBBBBBXwww.",
-  "..............XBBBBBBBXwmmm.",
-  "......XX......XBBBBBBXmmmmmw",
-  ".....XBBX.....XBBBBBBXwwwwww",
-  ".....XBBBXXXXXBBBBBBBX......",
-  ".....XBBBBBBBBBBBBBBBX......",
-  "..XXXXBBBBBBBBBBBBBBBX......",
-  ".XXBBBBBBBBBBBBBBBBBBdX.....",
-  "XXBBBBBBBBBBBBBBBBBBBddX....",
-  ".XXBBBBBBBBBBBBbbbBBBddX....",
-  "...XXXBBBBBBBbbbbbbbBBX.....",
-  ".....XBBBBX.XBBbbbbbBBX.....",
-  ".....XBBBX..XBBBBBBBBX......",
-  "....XBBBX..XBBBBX...........",
-  "...XBBBX...XBBBX............",
-  "...XBBX....XBBX.............",
-  "...XXBX....XXBX.............",
-  "..XwwwwX..XwwwwX............",
-  "..wwww....wwww.............."
-]);
-const TREX = { stand: TREX_STAND, atk: TREX_ATK };
-
-// ── genérico (recolorido por tipo) pros demais dinos ─────────────────────────
-const GEN_STAND = mk([
-  "............XXXXX...",
-  "...........XBBBBBX..",
-  "..........XBBBBBBBX.",
-  "..........XBBeeBBBX.",
-  "..........XBBppBBBX.",
-  "..........XBBBBBXXXX",
-  ".XX.......XBBBBBXwwm",
-  "XBBX.....XBBBBBBXmmm",
-  "XBBBXXXXXBBBBBBBX...",
-  "XBBBBBBBBBBBBBBX....",
-  ".XBBBBBBBBBBBBBX....",
-  "..XBBBBBBBBBBBBX....",
-  "..XBBBBbbbBBBBX.....",
-  "..XBBBbbbbbBBBX.....",
-  "..XBBX...XBBX.......",
-  "..XBX.....XBX.......",
-  "..XXX.....XXX.......",
-  "..ww.......ww......."
-]);
-const GEN_ATK = mk([
-  "............XXXXX...",
-  "...........XBBBBBX..",
-  "..........XBBBBBBBX.",
-  "..........XBBeeBBBX.",
-  "..........XBBppBBXXX",
-  "..........XBBBBBXwww",
-  ".XX.......XBBBBBXmmm",
-  "XBBX.....XBBBBBBXmmm",
-  "XBBBXXXXXBBBBBBXwwww",
-  "XBBBBBBBBBBBBBBX....",
-  ".XBBBBBBBBBBBBBX....",
-  "..XBBBBBBBBBBBBX....",
-  "..XBBBBbbbBBBBX.....",
-  "..XBBBbbbbbBBBX.....",
-  "...XBBX..XBBX.......",
-  "....XBX...XBX.......",
-  "....XXX...XXX.......",
-  "....ww.....ww......."
-]);
-const GEN = { stand: GEN_STAND, atk: GEN_ATK };
-
-function spriteDe(nome){
-  if (nome && /rex/i.test(nome)) return TREX;  // T-Rex tem arte própria
-  return GEN;
+// ── carregamento de frames com RECORTE por caixa de alfa ─────────────────────
+// Cada frame PNG (680x472) tem muito espaço vazio. Medimos a bbox do conteudo
+// uma vez e desenhamos só ela, assim feet-on-ground e tudo alinhado.
+function carregarFrame(url){
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const oc = document.createElement("canvas");
+      oc.width = img.width; oc.height = img.height;
+      const o = oc.getContext("2d");
+      o.drawImage(img, 0, 0);
+      const data = o.getImageData(0,0,img.width,img.height).data;
+      let minX=img.width, minY=img.height, maxX=0, maxY=0;
+      for (let y=0; y<img.height; y++) for (let x=0; x<img.width; x++){
+        if (data[(y*img.width+x)*4+3] > 16){
+          if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+        }
+      }
+      resolve({ img, sx:minX, sy:minY, sw:Math.max(1,maxX-minX), sh:Math.max(1,maxY-minY) });
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
 }
-
-// cores por tipo + sombras
-const BASE_TIPO = { aquatico: "#3aa0ff", terrestre: "#6fbf73", aereo: "#c08cff" };
-function hex2rgb(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
-function rgb2hex(r){ return "#"+r.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,"0")).join(""); }
-function shade(h,f){ return rgb2hex(hex2rgb(h).map(v=> f>0 ? v+(255-v)*f : v*(1+f))); }
-function paleta(tipo){
-  const base = BASE_TIPO[tipo] || "#9aa0a6";
-  return { B: base, b: shade(base,0.45), d: shade(base,-0.30), X: shade(base,-0.6),
-    e:"#ffffff", p:"#101010", w:"#f4ecc8", m:"#7a1f1f" };
+async function carregarAnim(nome, n){
+  const ps = [];
+  for (let i=1;i<=n;i++) ps.push(carregarFrame(`/assets/pzuh/${encodeURIComponent(nome+" ("+i+").png")}`));
+  return (await Promise.all(ps)).filter(Boolean);
 }
-function desenhaSprite(spr, x, y, px, faceRight, pal, alpha){
-  ctx.save(); ctx.globalAlpha = alpha ?? 1;
-  for (let r=0; r<spr.rows.length; r++){
-    const row = spr.rows[r];
-    for (let c=0; c<row.length; c++){
-      const ch = row[c]; if (ch===".") continue;
-      const cor = pal[ch]; if(!cor) continue;
-      const cx = faceRight ? c : (spr.w-1-c);
-      ctx.fillStyle = cor;
-      ctx.fillRect(x + cx*px, y + r*px, px, px);
-    }
-  }
-  ctx.restore();
-}
+let ANIM = null;
 
-// ── lados ─────────────────────────────────────────────────────────────────────
-const A = { dir:1, hp:1, spr:GEN }, B = { dir:-1, hp:1, spr:GEN };
-let GROUND=0, PX=6;
+// tom por tipo (o sprite base é verde -> rotaciona a matiz)
+const HUE_TIPO = { terrestre: "saturate(1.05)", aquatico: "hue-rotate(120deg) saturate(1.2)", aereo: "hue-rotate(205deg) saturate(1.15)" };
 
-function escalaPx(){ return Math.max(3, Math.round(Math.min(innerWidth/110, innerHeight/95))); }
-function posicionar(){
-  A.homeX = innerWidth*0.16;
-  B.homeX = innerWidth*0.84 - B.spr.stand.w*PX;
-  if (!A._init){ A.x=A.homeX; B.x=B.homeX; A._init=B._init=true; }
-}
+// ── lados / cena ─────────────────────────────────────────────────────────────
+const A = { dir:1, hp:1, tipo:"terrestre" }, B = { dir:-1, hp:1, tipo:"aquatico" };
+let GROUND=0, ALTURA=0;
 function layout(){
   cv.width = innerWidth; cv.height = innerHeight;
-  PX = escalaPx(); GROUND = innerHeight*0.74;
-  A._init=false; posicionar();
+  GROUND = innerHeight*0.78;
+  ALTURA = Math.min(innerHeight*0.42, 300); // altura do dino na tela
+  A.homeX = innerWidth*0.16; B.homeX = innerWidth*0.84;
+  if(!A._init){ A.x=A.homeX; B.x=B.homeX; A._init=B._init=true; }
 }
-addEventListener("resize", layout); layout();
+addEventListener("resize", ()=>{A._init=false; layout();}); layout();
 
-// ── cenário Mario-like ─────────────────────────────────────────────────────────
 function fundo(t){
   const g = ctx.createLinearGradient(0,0,0,GROUND);
   g.addColorStop(0,"#1b2b4d"); g.addColorStop(1,"#3a5a8c");
   ctx.fillStyle=g; ctx.fillRect(0,0,cv.width,GROUND);
   ctx.fillStyle="#cdd9ee";
-  for(let i=0;i<4;i++){ const cx=((t*12 + i*340)%(cv.width+200))-100; nuvem(cx,70+i*34,26); }
+  for(let i=0;i<4;i++){ const cx=((t*12+i*340)%(cv.width+200))-100; nuvem(cx,70+i*34,26); }
   ctx.fillStyle="#2f6b3a";
-  for(let i=0;i<5;i++) arco(i*cv.width/4, GROUND, 160, 90);
+  for(let i=0;i<5;i++) arco(i*cv.width/4, GROUND, 170, 95);
   ctx.fillStyle="#5a3a1e"; ctx.fillRect(0,GROUND,cv.width,cv.height-GROUND);
   ctx.fillStyle="#3f7a2e"; ctx.fillRect(0,GROUND,cv.width,12);
   ctx.fillStyle="#00000022";
@@ -215,100 +109,100 @@ function nuvem(x,y,s){ ctx.beginPath(); ctx.arc(x,y,s,0,7); ctx.arc(x+s,y+6,s*0.
 function arco(x,y,w,h){ ctx.beginPath(); ctx.ellipse(x,y,w,h,0,Math.PI,0); ctx.fill(); }
 
 function barraVida(lado, x){
-  const w=Math.max(150, lado.spr.stand.w*PX), h=14, y=GROUND-lado.spr.stand.h*PX-30;
+  const w=220, h=16, y=40;
   ctx.fillStyle="#000a"; ctx.fillRect(x,y,w,h);
-  ctx.fillStyle= lado.hp>0.4? "#41d36a" : "#e05c5c";
-  ctx.fillRect(x+2,y+2,(w-4)*Math.max(0,lado.hp),h-4);
+  ctx.fillStyle= lado.hp>0.4? "#41d36a":"#e05c5c"; ctx.fillRect(x+2,y+2,(w-4)*Math.max(0,lado.hp),h-4);
   ctx.strokeStyle="#000"; ctx.strokeRect(x,y,w,h);
-  ctx.fillStyle="#fff"; ctx.font="bold 13px monospace"; ctx.textAlign="left";
-  ctx.fillText(lado.nome||"", x, y-6);
+  ctx.fillStyle="#fff"; ctx.font="bold 14px monospace"; ctx.textAlign="left"; ctx.fillText(lado.nome||"", x, y-6);
 }
 
-// ── loop ────────────────────────────────────────────────────────────────────
+// desenha um frame recortado, com pés no chão. faceRight=false espelha.
+function desenhaFrame(fr, lado, faceRight, alpha){
+  const esc = ALTURA / fr.sh, w = fr.sw*esc, h = ALTURA;
+  const x = lado.x - w/2, y = GROUND - h;
+  ctx.save();
+  ctx.globalAlpha = alpha ?? 1;
+  ctx.filter = HUE_TIPO[lado.tipo] || "none";
+  if (lado.ko){ ctx.translate(lado.x, GROUND); ctx.rotate(lado.dir*1.4); ctx.translate(-lado.x, -GROUND); }
+  if (!faceRight){ ctx.translate(lado.x,0); ctx.scale(-1,1); ctx.translate(-lado.x,0); }
+  ctx.drawImage(fr.img, fr.sx, fr.sy, fr.sw, fr.sh, x, y, w, h);
+  ctx.restore();
+}
+function frameDe(lado, t){
+  if (lado.ko) return ANIM.dead[Math.min(ANIM.dead.length-1, Math.floor(lado.koT*12))];
+  if (lado.moving) return ANIM.run[Math.floor(t*12)%ANIM.run.length];
+  return ANIM.idle[Math.floor(t*8)%ANIM.idle.length];
+}
+
 let t=0, last=performance.now(), fight=null;
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min((now-last)/1000,0.05); last=now; t+=dt;
   if (fight) fight.tick(dt);
   fundo(t);
-  for (const lado of [A,B]){
-    ctx.fillStyle="#0006";
-    ctx.beginPath(); ctx.ellipse(lado.x+lado.spr.stand.w*PX/2, GROUND+4, lado.spr.stand.w*PX*0.42,8,0,0,7); ctx.fill();
+  if (ANIM){
+    for (const lado of [A,B]){
+      ctx.fillStyle="#0006"; ctx.beginPath();
+      ctx.ellipse(lado.x, GROUND+4, ALTURA*0.32, 10, 0,0,7); ctx.fill();
+    }
+    if (A.ko) A.koT+=dt; if (B.ko) B.koT+=dt;
+    desenhaFrame(frameDe(A,t), A, A.dir>0, A.ko?Math.max(0.3,1-A.koT*0.5):1);
+    desenhaFrame(frameDe(B,t), B, B.dir>0, B.ko?Math.max(0.3,1-B.koT*0.5):1);
+    if (A.hurt>0){ flash(A); A.hurt-=dt; } if (B.hurt>0){ flash(B); B.hurt-=dt; }
   }
-  desenha(A, true); desenha(B, false);
   barraVida(A, innerWidth*0.05);
-  barraVida(B, innerWidth*0.95 - Math.max(150,B.spr.stand.w*PX));
+  barraVida(B, innerWidth*0.95-220);
 }
-function desenha(lado, faceRight){
-  const h = lado.spr.stand.h, w = lado.spr.stand.w;
-  const bob = lado.ko? 0 : Math.sin(t*8 + (faceRight?0:1))*2*(lado.moving?1.6:1);
-  const y = GROUND - h*PX + bob;
-  const pal = lado.pal || paleta("terrestre");
-  if (lado.ko){
-    ctx.save();
-    ctx.translate(lado.x+w*PX/2, GROUND);
-    ctx.rotate(lado.dir*1.3); ctx.translate(-(lado.x+w*PX/2), -GROUND);
-    desenhaSprite(lado.spr.stand, lado.x, y+h*PX*0.4, PX, faceRight, pal, Math.max(0.2,lado.fade??1));
-    ctx.restore(); return;
-  }
-  const frame = lado.atk>0 ? lado.spr.atk : lado.spr.stand;
-  desenhaSprite(frame, lado.x, y, PX, faceRight, pal, 1);
-  if (lado.atk>0) lado.atk-=1;
-  if (lado.hurt>0){ ctx.fillStyle="#ff000055"; ctx.fillRect(lado.x,y,w*PX,h*PX); lado.hurt--; }
-}
+function flash(lado){ ctx.fillStyle="#ff000033"; const w=ALTURA*0.7; ctx.fillRect(lado.x-w/2, GROUND-ALTURA, w, ALTURA); }
 requestAnimationFrame(loop);
 
 // ── dados + combate ───────────────────────────────────────────────────────────
 let DINOS=[];
-const a=document.getElementById("a"), b=document.getElementById("b");
+const a=document.getElementById("a"), b=document.getElementById("b"), btn=document.getElementById("lutar");
 const byNome=n=>DINOS.find(d=>d.nome===n);
-async function carregar(){
-  DINOS = await (await fetch("/api/dinos")).json();
-  const opts = DINOS.map(d=>`<option value="${d.nome}">${d.emoji} ${d.nome} · ${d.tier}</option>`).join("");
-  a.innerHTML=opts; b.innerHTML=opts; a.selectedIndex=11; b.selectedIndex=2; // T-Rex vs Megalodon
-  aplicar();
-}
 function aplicar(){
   const da=byNome(a.value), db=byNome(b.value);
-  A.nome=da?`${da.emoji} ${da.nome}`:""; A.pal=paleta(da?.tipo); A.spr=spriteDe(da?.nome); A.hp=1; A.ko=false; A.fade=1;
-  B.nome=db?`${db.emoji} ${db.nome}`:""; B.pal=paleta(db?.tipo); B.spr=spriteDe(db?.nome); B.hp=1; B.ko=false; B.fade=1;
-  A._init=false; posicionar(); A.x=A.homeX; B.x=B.homeX;
+  A.nome=da?`${da.emoji} ${da.nome}`:""; A.tipo=da?.tipo||"terrestre"; A.hp=1; A.ko=false; A.koT=0; A.moving=false;
+  B.nome=db?`${db.emoji} ${db.nome}`:""; B.tipo=db?.tipo||"aquatico"; B.hp=1; B.ko=false; B.koT=0; B.moving=false;
+  A._init=false; layout(); A.x=A.homeX; B.x=B.homeX;
 }
 a.onchange=aplicar; b.onchange=aplicar;
 
-document.getElementById("lutar").onclick = async ()=>{
-  const btn=document.getElementById("lutar"); btn.disabled=true;
-  document.getElementById("res").textContent=""; aplicar();
+btn.onclick = async ()=>{
+  btn.disabled=true; document.getElementById("res").textContent=""; aplicar();
   const r = await (await fetch(`/api/combate?a=${encodeURIComponent(a.value)}&b=${encodeURIComponent(b.value)}`)).json();
   if (r.erro){ document.getElementById("res").textContent=r.erro; btn.disabled=false; return; }
-
-  const venceuA = r.vencedor===r.a.nome;
-  const perd = venceuA? B : A, venc = venceuA? A : B;
-  const folga = Math.max(0.15, Math.min(0.9, Math.abs(r.a.poder-r.b.poder)/Math.max(r.a.poder,r.b.poder)));
+  const venceuA=r.vencedor===r.a.nome, perd=venceuA?B:A, venc=venceuA?A:B;
+  const folga=Math.max(0.15,Math.min(0.9,Math.abs(r.a.poder-r.b.poder)/Math.max(r.a.poder,r.b.poder)));
   let fase="andar", e=0;
-  fight = { tick(dt){
-    e+=dt;
+  fight={ tick(dt){ e+=dt;
     if (fase==="andar"){
       A.moving=B.moving=true;
-      A.x = A.homeX + (innerWidth*0.42 - A.homeX)*Math.min(1,e);
-      B.x = B.homeX + (innerWidth*0.58 - B.spr.stand.w*PX - B.homeX)*Math.min(1,e);
-      if (e>=1){ fase="luta"; e=0; A.moving=B.moving=false; }
+      A.x=A.homeX+(innerWidth*0.42-A.homeX)*Math.min(1,e);
+      B.x=B.homeX+(innerWidth*0.58-B.homeX)*Math.min(1,e);
+      if(e>=1){ fase="luta"; e=0; A.moving=B.moving=false; }
     } else if (fase==="luta"){
-      if (e>0.45){
-        e=0; A.atk=4; B.atk=4; A.hurt=3; B.hurt=3;
-        venc.hp=Math.max(folga, venc.hp-0.10);
-        perd.hp=Math.max(0, perd.hp-0.28);
-        if (perd.hp<=0){ fase="fim"; e=0; }
+      if(e>0.4){ e=0; A.hurt=B.hurt=0.2;
+        venc.hp=Math.max(folga,venc.hp-0.10); perd.hp=Math.max(0,perd.hp-0.28);
+        if(perd.hp<=0){ fase="fim"; e=0; perd.ko=true; perd.koT=0; }
       }
     } else if (fase==="fim"){
-      perd.ko=true; perd.fade=Math.max(0.25,1-e*0.6); venc.moving=false;
-      if (e>1){ document.getElementById("res").innerHTML =
+      if(e>1.4){ document.getElementById("res").innerHTML=
         `🏆 <span class="win">${r.vencedor}</span> venceu!  (${r.a.poder} x ${r.b.poder})`;
         btn.disabled=false; fight=null; }
     }
   }};
 };
-carregar();
+
+(async function init(){
+  DINOS = await (await fetch("/api/dinos")).json();
+  const opts=DINOS.map(d=>`<option value="${d.nome}">${d.emoji} ${d.nome} · ${d.tier}</option>`).join("");
+  a.innerHTML=opts; b.innerHTML=opts; a.selectedIndex=11; b.selectedIndex=2;
+  ANIM = { idle: await carregarAnim("Idle",10), run: await carregarAnim("Run",8), dead: await carregarAnim("Dead",8) };
+  aplicar();
+  document.getElementById("res").textContent="";
+  btn.disabled=false;
+})();
 </script>
 </body>
 </html>

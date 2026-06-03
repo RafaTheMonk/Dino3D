@@ -37,10 +37,14 @@ packages/
                         cliente e expoe a API. Importa o core direto. Roda no PM2.
     README.md         → notas (futuro: Fastify + Postgres p/ contas/ranking)
   client/             → frontend
-    index.html        → ARENA 2D PIXEL ART (Canvas 2D puro, zero dependencia/sem build):
-                        cenario Mario-like, dinos em pixel art, animacao de luta + barra
-                        de vida, resultado vindo da API (do core). Servido pelo server.js.
+    index.html        → ARENA 2D (Canvas 2D puro, zero dependencia/sem build): cenario
+                        Mario-like, dinos com SPRITES REAIS animados (pzUH CC0), recorte
+                        automatico por bbox de alfa, animacao de luta + barra de vida,
+                        resultado vindo da API (do core). Servido pelo server.js.
     README.md         → notas (futuro: Vite + assets reais)
+assets/
+  pzuh/               → frames PNG do dino CC0 (pzUH): Idle (1-10), Run (1-8), Dead (1-8)
+  CREDITS.md          → creditos/licenca dos assets (CC0)
 infra/
   docker-compose.yml  → ESQUELETO (backend + Postgres) p/ quando tiver contas. Hoje NAO usado.
   Caddyfile           → exemplo de reverse proxy. ATENCAO: a VPS usa NGINX, nao Caddy (ver Operacao).
@@ -88,19 +92,23 @@ node packages/core/test/sim.js          # so testar o motor no terminal
   semeado (essencial pra anti-cheat online; no bot não fazia sentido). `combate()` retorna
   `{ poderA, poderB, la, lb, vencedor }` (o `vencedor` "A"/"B" é novo, prático pro front).
 
-## Cliente pixel art (client/index.html)
-- **Sprites desenhados em grid de chars** (sem arquivo de imagem). Legenda:
-  `.`=transparente `X`=contorno `B`=corpo `b`=barriga(claro) `d`=sombra `e`=olho
-  `p`=pupila `w`=dente/garra `m`=boca. O sprite **olha pra direita**; o lado B é espelhado.
-- `mk(rows)` normaliza um sprite (calcula largura/altura). `desenhaSprite(...)` pinta no canvas.
-- **Sprite por dino:** `spriteDe(nome)` escolhe a arte. Hoje: **T-Rex tem sprite proprio**
-  (`TREX`, maior e detalhado, com `stand`/`atk`); os demais usam o `GEN` (generico)
-  **recolorido pelo tipo** via `paleta(tipo)` (terrestre verde, aquatico azul, aereo roxo).
-  Pra dar arte propria a outro dino: criar `mk([...])` e mapear em `spriteDe`.
-- **Animação de luta:** clicar LUTAR -> os dois andam até o meio (bob), trocam golpes
-  (frame `atk` + flash de dano), a barra de vida drena (perdedor mais rápido, vencedor
-  sobra proporcional à folga de poder), o perdedor tomba/desbota no KO. Vencedor e poderes
+## Cliente (client/index.html)
+- **Sprites reais animados** (pack CC0 do pzUH em `assets/pzuh/`), carregados via
+  `carregarAnim(nome,n)` -> `carregarFrame(url)`. Cada frame PNG (680x472) tem muito espaço
+  vazio, entao no load medimos a **bbox de alfa** uma vez (offscreen canvas + getImageData)
+  e guardamos `{img, sx,sy,sw,sh}`; `desenhaFrame` desenha so o recorte com **pés no chão**.
+  Isso funciona pra todas as animacoes (inclusive Dead, em que o dino deita).
+- **Mesmo sprite pra todos os dinos por enquanto**, diferenciado por **tom de cor por tipo**
+  via `ctx.filter` (`HUE_TIPO`): terrestre verde (base), aquatico hue-rotate ~120°,
+  aereo ~205°. Pra dar arte propria por dino: baixar mais packs e mapear por nome.
+- O sprite base **olha pra direita**; o lado B é espelhado (`scale(-1,1)`).
+- **Animação de luta:** clicar LUTAR -> os dois CORREM (anim Run) até o meio, trocam golpes
+  (flash de dano), a barra de vida drena (perdedor mais rápido, vencedor sobra proporcional
+  à folga de poder), o perdedor cai (anim Dead, rotaciona+desbota) no KO. Vencedor e poderes
   vêm de `/api/combate`.
+- O `server.js` serve `/assets/*` (com guarda anti path-traversal) -> sprites vêm dele.
+- **Versão anterior** (pixel art desenhada na mao em grid de chars, com T-Rex dedicado) está
+  no historico do git, caso queira voltar ao estilo retro feito a mao.
 
 ## Sprites prontos na net (alternativa ao desenho na mão) - A DECIDIR
 Desenhar 54 dinos na mão é inviável. Há packs gratuitos bons; checar **licença** antes de usar
