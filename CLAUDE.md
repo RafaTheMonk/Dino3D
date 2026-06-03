@@ -98,14 +98,24 @@ node packages/core/test/sim.js          # so testar o motor no terminal
   vazio, entao no load medimos a **bbox de alfa** uma vez (offscreen canvas + getImageData)
   e guardamos `{img, sx,sy,sw,sh}`; `desenhaFrame` desenha so o recorte com **pés no chão**.
   Isso funciona pra todas as animacoes (inclusive Dead, em que o dino deita).
-- **Mesmo sprite pra todos os dinos por enquanto**, diferenciado por **tom de cor por tipo**
-  via `ctx.filter` (`HUE_TIPO`): terrestre verde (base), aquatico hue-rotate ~120°,
-  aereo ~205°. Pra dar arte propria por dino: baixar mais packs e mapear por nome.
+- **Sistema de packs por manifesto** (`assets/manifest.json`): mapeia dino -> pack de
+  sprite. `packs` lista cada pack (`dir`, `faceRight`, `tint`, `anims`); `map` escolhe o
+  pack por `byNome` (nome exato), senao `byTipo`, senao `default`. O cliente carrega o
+  manifesto + todos os packs no boot (`carregarPack`). **Pra adicionar um dino com arte
+  propria:** largar os frames em `assets/<dir>/` no padrao `'<Anim> (<i>).png'` (ex.:
+  `Attack (1).png`), registrar em `packs` e mapear em `map.byNome`/`byTipo`. anims: `idle`
+  (obrigatorio), `run`, `dead`, `attack`, `hurt`. `tint:true` reaproveita 1 pack recolorindo
+  pelo tipo (`HUE_TIPO`: terrestre verde base, aquatico ~120°, aereo ~205°) - só pra base
+  neutra/verde. `faceRight:false` se o sprite original olha pra esquerda.
+- Hoje só o pack **pzuh** (tint=true) atende todos os dinos. As fontes free de VARIEDADE
+  no OpenGameArt eram fracas (Ragnar = pixel minusculo + sheet com legendas; 2D Dinosaur
+  Set = partes pra rig), entao a variedade DETALHADA virá de packs CraftPix/itch (com Attack)
+  que o dono baixa manualmente e larga em `assets/` (decisão "os dois").
 - O sprite base **olha pra direita**; o lado B é espelhado (`scale(-1,1)`).
 - **Animação de luta:** clicar LUTAR -> os dois CORREM (anim Run) até o meio, trocam golpes
-  (flash de dano), a barra de vida drena (perdedor mais rápido, vencedor sobra proporcional
-  à folga de poder), o perdedor cai (anim Dead, rotaciona+desbota) no KO. Vencedor e poderes
-  vêm de `/api/combate`.
+  (usa anim `attack` do pack se existir, senão **flash** vermelho - o pzUH NAO tem attack),
+  a barra de vida drena (perdedor mais rápido, vencedor sobra proporcional à folga de poder),
+  o perdedor cai (anim Dead, rotaciona+desbota) no KO. Vencedor e poderes vêm de `/api/combate`.
 - O `server.js` serve `/assets/*` (com guarda anti path-traversal) -> sprites vêm dele.
 - **Versão anterior** (pixel art desenhada na mao em grid de chars, com T-Rex dedicado) está
   no historico do git, caso queira voltar ao estilo retro feito a mao.

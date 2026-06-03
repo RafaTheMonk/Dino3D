@@ -1,0 +1,20 @@
+{
+  "_doc": "Mapeia dinos -> packs de sprite. Pra adicionar um pack: largue os frames em assets/<dir>/ no padrao '<Anim> (<i>).png' (ex.: 'Attack (1).png'), registre o pack em 'packs' e mapeie em 'map.byNome' ou 'map.byTipo'. anims aceitos: idle (obrigatorio), run, dead, attack, hurt. tint=true reaproveita 1 pack pra varios dinos recolorindo pelo tipo (so faz sentido em arte de base neutra/verde). faceRight=false se o sprite original olha pra esquerda.",
+  "packs": {
+    "pzuh": {
+      "dir": "pzuh",
+      "faceRight": true,
+      "tint": true,
+      "anims": {
+        "idle": { "name": "Idle", "n": 10 },
+        "run":  { "name": "Run",  "n": 8 },
+        "dead": { "name": "Dead", "n": 8 }
+      }
+    }
+  },
+  "map": {
+    "default": "pzuh",
+    "byTipo": {},
+    "byNome": {}
+  }
+}
