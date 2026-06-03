@@ -61,15 +61,15 @@
       "anims": {
         "idle": {
           "name": "Idle",
-          "n": 4
+          "n": 6
         },
         "run": {
           "name": "Run",
-          "n": 6
+          "n": 8
         },
         "attack": {
           "name": "Attack",
-          "n": 5
+          "n": 6
         }
       },
       "pixel": true
