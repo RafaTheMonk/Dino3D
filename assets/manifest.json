@@ -19,11 +19,21 @@
         "idle": { "name": "Fly", "n": 4 },
         "run":  { "name": "Fly", "n": 4 }
       }
+    },
+    "barney": {
+      "dir": "barney",
+      "faceRight": true,
+      "tint": false,
+      "anims": {
+        "idle":   { "name": "Idle",   "n": 6 },
+        "run":    { "name": "Run",    "n": 6 },
+        "attack": { "name": "Attack", "n": 4 }
+      }
     }
   },
   "map": {
     "default": "pzuh",
     "byTipo": { "aereo": "dragon" },
-    "byNome": {}
+    "byNome": { "T-Rex": "barney" }
   }
 }

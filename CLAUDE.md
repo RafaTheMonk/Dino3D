@@ -116,6 +116,10 @@ node packages/core/test/sim.js          # so testar o motor no terminal
   16x24 de fish 64px pixel art, destoa do cartoon detalhado + precisa credito). A variedade
   DETALHADA virá de packs CraftPix/itch (com Attack) que o dono baixa manualmente e larga em
   `assets/<dir>/` (decisão "os dois"). Falta ainda um corpo proprio pro AQUATICO (cartoon).
+- **Pack `barney` = sprite animado A PARTIR de imagem real do bot** (prova de conceito do
+  pipeline proprio): pegou `media/dino/barney.jpg` do BotWhatsapp, recortou o fundo e gerou
+  frames `Idle`/`Run`/`Attack` por transforms. Mapeado em `byNome["T-Rex"]` (Barney = T-Rex
+  roxo). Tem **attack de verdade** (lunge), nao o flash. Ver "Pipeline de sprites proprios".
 - O sprite base **olha pra direita**; o lado B é espelhado (`scale(-1,1)`).
 - **Animação de luta:** clicar LUTAR -> os dois CORREM (anim Run) até o meio, trocam golpes
   (usa anim `attack` do pack se existir, senão **flash** vermelho - o pzUH NAO tem attack),
@@ -124,6 +128,29 @@ node packages/core/test/sim.js          # so testar o motor no terminal
 - O `server.js` serve `/assets/*` (com guarda anti path-traversal) -> sprites vêm dele.
 - **Versão anterior** (pixel art desenhada na mao em grid de chars, com T-Rex dedicado) está
   no historico do git, caso queira voltar ao estilo retro feito a mao.
+
+## Pipeline de sprites proprios (animar imagem estatica) - `tools/`
+Transforma UMA imagem real (ex.: `media/dino/*.jpg` do bot) em pack animado, sem redesenhar.
+Dois passos, ambos `.cjs` (projeto é ESM, `type:module`) e usam **sharp** (devDep local).
+
+1. **Recorte de fundo** - `node tools/keyout.cjs <in> <out> <mode> [largura]`. Remove o fundo
+   por **flood-fill a partir das bordas** atraves de pixels do fundo (para no contorno do dino
+   -> corpo solido, buracos preenchidos, props soltos somem). `mode=dark` (fundo quase preto,
+   ex. barney.jpg) ou `mode=ocean` (azul). Feather no alpha + `trim`. **Limite:** so funciona
+   quando o sujeito CONTRASTA com o fundo; o megalodon falhou (cinza-azulado igual à água) -
+   foto assim precisa matting manual/modelo (rembg), nao chroma key.
+2. **Gerar frames** - `node tools/gera-sprites.cjs <cutout> <dirSaida> [faceRight]`. Gera
+   `Idle`/`Run`/`Attack` aplicando transforms (affine: rotacao + squash) no cutout inteiro.
+   **Insight-chave:** o client normaliza altura pra ALTURA fixa, planta os pes no chao e
+   recorta a bbox de alfa por frame -> **so ROTACAO (tilt) e ASPECT (squash/stretch) aparecem
+   na tela**; translate vertical e escala uniforme somem. Por isso as anims animam por
+   rotacao+aspect: idle = sway+respira, run = lean+hop-squash, attack = windup->lunge->contato.
+   Squash preserva volume (`sx=1/sqrt(sy)`).
+
+Pack `barney` foi feito assim (barney.jpg -> recorte dark -> frames). Pra animar outro dino:
+rodar os 2 passos pra `assets/<dir>/`, registrar o pack no `manifest.json` e mapear. Limitacao:
+é o cutout inteiro se mexendo (sem juntas/membros) - pra membro proprio (perna/mandibula) seria
+preciso fatiar em partes e riggar, mais trabalho.
 
 ## Sprites prontos na net (alternativa ao desenho na mão) - A DECIDIR
 Desenhar 54 dinos na mão é inviável. Há packs gratuitos bons; checar **licença** antes de usar
